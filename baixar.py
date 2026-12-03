@@ -1,4 +1,5 @@
 from pytubefix import YouTube
+import requests
 
 
 class Menu:
@@ -8,6 +9,11 @@ class Menu:
     def __init__(self):
         self.lista_url = []
         self.url = ""
+        self.error = ""
+
+    def clear_error(self):
+        self.error = ""
+        return
 
     def input_url(self, url):
         """
@@ -33,18 +39,17 @@ class Menu:
         Limpa a lista de urls e retorna ao menu principal
         """
         self.lista_url.clear()
-        print("Lista limpa\n")
 
     def download(self, tipo, progress_callback=None):
         """
         Baixa os vídeos da lista de urls e os converte para o tipo especificado
         """
         if not self.lista_url:  # Verifica se a lista esta vázia
-            print("Lista vazia!\n")
+            self.error = "Lista vazia"
             return
 
         if tipo not in ("audio", "video"):
-            print("Tipo inválido!\n")
+            self.error = "Tipo inválido."
             return
 
         for url in self.lista_url:
@@ -62,8 +67,6 @@ class Menu:
 
             try:
                 yt = YouTube(url, on_progress_callback=update_progress)
-                print(f"Título: {yt.title}")
-                print("Baixando...\n")
 
                 if tipo == "audio":
                     stream = yt.streams.get_audio_only()
@@ -72,10 +75,6 @@ class Menu:
                 elif tipo == "video":
                     stream = yt.streams.get_highest_resolution()
                     print()
-
-                else:
-                    print("Tipo inválido!\n")
-                    return
 
                 if stream:
                     if progress_callback:
@@ -87,7 +86,15 @@ class Menu:
                         progress_callback(100)
 
                 else:
-                    print("Fluxo não encontrado.\n")
+                    self.error = "Fluxo não encontrado."
 
             except Exception as erro:
-                print(f"Erro ao baixar: {erro}\n")
+                self.error = f"Erro ao baixar: {erro}."
+
+    def check_url(self, url) -> bool:
+        try:
+            requests.get(url, timeout=5)
+            return True
+        except requests.exceptions.MissingSchema:
+            self.error = "Url inválida."
+            return False
